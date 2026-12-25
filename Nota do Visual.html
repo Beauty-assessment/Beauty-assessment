@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nota do Visual</title>
+<meta name="claude:search" content="Jogo em português com passos guiados: perguntas sobre rosto, cabelo, barba e pele, uma nota de brincadeira a uma selfie, dicas de visual e um plano semanal. A nota não analisa o rosto e a foto não sai do aparelho.">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#1d1b18;--mu:#6b665e;--ac:#0f766e;--ln:#ddd8ce}
+@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:#1e1c19;--tx:#f1eee8;--mu:#a9a398;--ac:#2dd4bf;--ln:#38342e}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:20px 16px 40px}
+h1{margin:0}h2{font-size:19px;margin:0 0 10px}h3{font-size:14px;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:18px;margin-top:14px}
+.bar{height:6px;background:var(--ln);border-radius:6px;margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;width:25%;background:var(--ac);transition:width .3s}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;cursor:pointer}
+button[aria-pressed=true],.main{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:700}
+.main{display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:16px;padding:14px}
+button:disabled{opacity:.4;cursor:default}
+small{color:var(--mu)}
+#pick{position:absolute;opacity:0;width:1px;height:1px}
+.ring{--p:0;width:180px;height:180px;border-radius:50%;margin:auto;padding:10px;box-sizing:border-box;background:conic-gradient(var(--ac) calc(var(--p)*1%),var(--ln) 0)}
+.ring img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+#nota{font-size:46px;font-weight:800;text-align:center;color:var(--ac);margin-top:6px}
+.task{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Nota do Visual ✨</h1>
+<small>Jogo de visual. A foto fica só no teu telemóvel.</small>
+<div class="bar"><i id="prog"></i></div>
+
+<section class="card" data-s="0">
+<h2>Vamos a isso?</h2>
+<p>Responde a 5 perguntas, junta uma selfie e recebe o teu plano de visual.</p>
+<p><small>A nota é uma brincadeira: <b>não analisa o rosto</b> nem mede beleza.</small></p>
+<label><input type="checkbox" id="adulto"> Tenho 18 anos ou mais e a foto é minha</label>
+<button class="main" id="start" disabled>Começar</button>
+</section>
+
+<section class="card" data-s="1" hidden>
+<h2>Sobre ti</h2><div id="quiz"></div>
+<button class="main" id="next" disabled>Continuar</button>
+</section>
+
+<section class="card" data-s="2" hidden>
+<h2>A tua selfie</h2>
+<label class="main btn" for="pick">📷 Tirar ou escolher foto</label>
+<input type="file" id="pick" accept="image/*">
+<p><small id="erro" role="alert"></small></p>
+<button id="back">← Voltar</button>
+</section>
+
+<div data-s="3" hidden>
+<section class="card">
+<div class="ring" id="ring"><img id="prev" alt="A tua foto"></div>
+<div id="nota"></div>
+<p id="frase" style="text-align:center;margin:0"></p>
+</section>
+<section class="card"><h2>O teu visual</h2><div id="dicas"></div><small>Baseado nas tuas respostas, não na foto.</small></section>
+<section class="card"><h2>Plano da semana</h2><div id="plano"></div><p><small id="feito"></small></p></section>
+<button class="main" id="again">Recomeçar</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const Q={
+rosto:['Formato do rosto',{o:'Oval',r:'Redondo',q:'Quadrado',c:'Comprido',n:'Não sei'}],
+cabelo:['Tipo de cabelo',{l:'Liso',o:'Ondulado',c:'Encaracolado/crespo',p:'Pouco cabelo'}],
+barba:['Barba',{s:'Sem barba',f:'Falhada/rala',c:'Cheia'}],
+pele:['Pele',{n:'Normal',o:'Oleosa',s:'Seca',b:'Com borbulhas'}],
+estilo:['Estilo que queres',{a:'Arrumado',d:'Descontraído',m:'Moderno'}]};
+const T={
+rosto:['💇 Corte',{o:'Quase todos os cortes resultam. Escolhe o que combina com o teu dia a dia.',r:'Volume em cima e laterais curtas alongam o rosto.',q:'Curto e texturizado, ou penteado para o lado, costuma resultar bem.',c:'Evita muito volume em cima; uma franja e laterais menos curtas equilibram.',n:'Pede a um barbeiro que veja o formato do teu rosto e sugira um corte.'}],
+cabelo:['🧴 Cabelo',{l:'Um produto mate ou em pó dá textura e volume.',o:'Seca sem esfregar e usa um creme leve para definir.',c:'Hidrata bem e penteia enquanto está húmido.',p:'Um corte bem curto costuma ficar bem. Se a queda te preocupa, fala com um dermatologista.'}],
+barba:['🧔 Barba',{s:'Mantém arranjadas as sobrancelhas e os pelos do nariz e das orelhas.',f:'Deixa-a curta e uniforme, ou faz por completo.',c:'Define o pescoço e as bochechas, lava-a e usa um pouco de óleo.'}],
+pele:['🧼 Pele',{n:'Limpa, hidrata e usa protetor solar.',o:'Gel de limpeza suave, hidratante leve e protetor solar mate.',s:'Evita água muito quente e usa um hidratante mais rico.',b:'Não as espremas, usa produtos não comedogénicos e consulta um dermatologista se persistirem.'}],
+estilo:['👕 Roupa',{a:'Camisa ou polo à tua medida, calças direitas e sapatos limpos.',d:'T-shirt lisa de bom corte, sobrecamisa e ténis limpos.',m:'Peças mais largas em tons neutros, com um só detalhe que se destaque.'}]};
+const PLANO=['Limpar o rosto de manhã e à noite','Protetor solar todos os dias','Dormir 7 a 9 horas','Mexer o corpo pelo menos 3 vezes','Separar uma roupa que assente bem','Marcar ou fazer o corte'];
+let R={},feitas=[];
+try{feitas=JSON.parse(localStorage.getItem('plano'))||[]}catch{}
+function passo(n){document.querySelectorAll('[data-s]').forEach(s=>s.hidden=+s.dataset.s!==n);$('prog').style.width=(n+1)*25+'%';scrollTo(0,0)}
+function quiz(){
+ $('quiz').replaceChildren(...Object.entries(Q).map(([k,[nome,op]])=>{
+  const chips=el('div',{className:'chips'});
+  Object.entries(op).forEach(([v,t])=>{
+   const b=el('button',{type:'button',textContent:t});b.setAttribute('aria-pressed',R[k]===v);
+   b.onclick=()=>{R[k]=v;[...chips.children].forEach(c=>c.setAttribute('aria-pressed',c===b));$('next').disabled=Object.keys(R).length<5};
+   chips.append(b)});
+  return el('div',{},el('h3',{textContent:nome}),chips)}));
+ $('next').disabled=Object.keys(R).length<5;
+}
+function plano(){
+ const conta=()=>$('feito').textContent=feitas.filter(Boolean).length+' de '+PLANO.length+' concluídas';
+ $('plano').replaceChildren(...PLANO.map((t,i)=>{
+  const c=el('input',{type:'checkbox',checked:!!feitas[i]});
+  c.onchange=()=>{feitas[i]=c.checked;try{localStorage.setItem('plano',JSON.stringify(feitas))}catch{}conta()};
+  return el('label',{className:'task'},c,t)}));
+ conta();
+}
+$('adulto').onchange=e=>$('start').disabled=!e.target.checked;
+$('start').onclick=()=>passo(1);
+$('next').onclick=()=>passo(2);
+$('back').onclick=()=>passo(1);
+$('again').onclick=()=>{R={};$('pick').value='';$('prev').removeAttribute('src');quiz();passo(1)};
+$('pick').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const url=URL.createObjectURL(f),im=new Image();
+ $('erro').textContent='';
+ im.onerror=()=>$('erro').textContent='Não consegui abrir essa imagem. Tenta outra (JPG ou PNG).';
+ im.onload=()=>{
+  const c=el('canvas',{width:64,height:64}),x=c.getContext('2d');x.drawImage(im,0,0,64,64);
+  let h=0;for(const v of x.getImageData(0,0,64,64).data)h=(h*31+v)>>>0;
+  const nota=6+(h%41)/10;
+  $('prev').src=url;
+  $('nota').textContent=nota.toFixed(1).replace('.',',')+'/10';
+  $('ring').style.setProperty('--p',nota*10);
+  $('frase').textContent=nota>=9?'Hoje estás em grande! 🔥':nota>=7.5?'Belo visual! 😎':'Boa onda, segue confiante! 🙌';
+  $('dicas').replaceChildren(...Object.entries(T).map(([k,[nome,op]])=>el('div',{},el('h3',{textContent:nome}),el('div',{textContent:op[R[k]]}))));
+  plano();passo(3);
+ };
+ im.src=url;
+};
+quiz();
+</script>
+</body>
+</html>
